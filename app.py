@@ -59,7 +59,14 @@ def student(s):
 def page(title,subtitle,body):
     return f'''<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>{esc(title)}</title><style>@page{{size:A4;margin:18mm}}body{{font-family:Arial,"Noto Sans TC",sans-serif;color:#292927;max-width:174mm;margin:20px auto;padding:12px;line-height:1.7}}h1{{font-size:26px}}h2{{font-size:17px;border-bottom:1px solid #aaa}}table{{border-collapse:collapse;width:100%;table-layout:fixed}}td,th{{border:1px solid #aaa;padding:8px;overflow-wrap:anywhere}}tr{{break-inside:avoid}}p{{overflow-wrap:anywhere}}.lines{{height:90px;background:repeating-linear-gradient(white 0px,white 29px,#bbb 30px)}}@media print{{body{{margin:0;padding:0}}button{{display:none}}}}</style><body><button onclick="window.print()">列印／另存 PDF</button><p>lilium. / Exchange.</p><h1>{esc(title)}</h1><p>{esc(subtitle)}</p>{body}</body></html>'''
 
-a,b=st.tabs(['01 / Design. 活動設計','02 / Compose. 工作單排版'])
+st.markdown('''**HOW TO USE / 使用方式**
+
+1. **活動設計：** 填寫教學需求，生成提示詞。
+2. **交由 AI 生成：** 複製提示詞至 ChatGPT 或 Gemini，再複製 AI 回覆的完整 JSON 內容。
+3. **工作單排版：** 回到本網站第二個頁籤，選擇相同的每組人數，貼上內容，即可預覽及下載工作單。
+
+無須具備程式設計知識，也不需要將內容上傳至 GitHub。''')
+a,b=st.tabs(['01 / 活動設計 Design.','02 / 工作單排版 Compose.'])
 with a:
     with st.form('design'):
         source=st.text_input('教材名稱與課次（選填）')
@@ -80,17 +87,18 @@ with a:
         else:
             st.session_state['prompt']=prompt(dict(教材=source,主題=topic,已學生詞=vocab,已學語法=grammar,目標=target,程度=level,類型=mode,人數=n,分鐘=minutes,鷹架=scaffold,自備素材=materials))
     if 'prompt' in st.session_state:
-        st.caption('複製下方提示詞至外部 AI，取得 JSON 後貼到 Compose。')
+        st.caption('第一步：複製下方完整提示詞，貼到 ChatGPT 或 Gemini 並送出。')
         st.code(st.session_state['prompt'],language=None)
         st.download_button('下載提示詞',st.session_state['prompt'],'exchange_prompt.txt')
+        st.info('下一步：複製 AI 回覆的完整 JSON（若有程式碼區塊，請複製整個區塊），回到上方「02 / 工作單排版 Compose.」頁籤貼上。請勿將提示詞本身貼入排版欄位。')
 with b:
-    st.write('貼上 AI 回傳的 JSON，或載入範例試用。格式檢查不等於教學內容檢查。')
+    st.write('請將 AI 生成的完整 JSON 內容貼在下方，不需要閱讀或修改程式碼。請選擇與活動設計相同的人數。也可以先載入雙人範例，體驗工作單排版。')
     example={'title':'小美的一天','teacher':{'objectives':'詢問時間','procedure':'兩人互問，10 分鐘','answers':'起床 07:00；吃早餐 07:30。','checks':'確認學生不互看工作單，並核對已學語言。'},'students':[{'role':r,'title':'小美的一天','instructions':'詢問對方缺少的時間。','private_info':'請勿展示工作單。','table':[['活動','時間'],['起床','07:00' if r=='A' else '＿＿＿'],['吃早餐','07:30' if r=='B' else '＿＿＿']],'scaffold':'小美幾點……？','response':'寫下完整時間。'} for r in 'AB']}
     if st.button('載入雙人範例'):
         st.session_state['raw']=json.dumps(example,ensure_ascii=False,indent=2)
         st.session_state['export_n']=2
     count=st.radio('工作單人數',[2,3,4],horizontal=True,key='export_n')
-    raw=st.text_area('JSON 活動內容',height=280,key='raw')
+    raw=st.text_area('貼上 AI 生成的工作單內容（JSON）',height=280,key='raw')
     if raw.strip():
         try:
             d=validate(raw,count)
